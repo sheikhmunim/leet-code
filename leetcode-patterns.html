@@ -1,0 +1,1744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LeetCode 26 Patterns</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --card: #16161f;
+    --border: #1e1e2e;
+    --accent: #7c3aed;
+    --accent2: #06b6d4;
+    --accent3: #f59e0b;
+    --text: #e2e2f0;
+    --muted: #6b6b8a;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BG */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+
+  /* HEADER */
+  header { text-align: center; margin-bottom: 40px; padding: 32px 0 20px; }
+  .header-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+    border: 1px solid var(--accent2);
+    padding: 4px 12px;
+    border-radius: 2px;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+  h1 {
+    font-size: clamp(28px, 6vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--accent2) 50%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+  }
+  .subtitle { color: var(--muted); font-size: 14px; font-family: 'JetBrains Mono', monospace; }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    margin: 24px 0 8px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    margin-bottom: 20px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0;
+  }
+  .tab {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 8px 16px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: -1px;
+  }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+  .tab:hover:not(.active) { color: var(--text); }
+
+  /* PATTERN GRID */
+  .pattern-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 12px;
+  }
+
+  .pattern-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .pattern-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .pattern-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  .pattern-card:hover::before { opacity: 1; }
+  .pattern-card.mastered { border-color: var(--green); }
+  .pattern-card.mastered::before { background: var(--green); opacity: 1; }
+  .pattern-card.reviewing { border-color: var(--accent3); }
+  .pattern-card.reviewing::before { background: var(--accent3); opacity: 1; }
+
+  .card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .card-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .card-status {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+  }
+  .status-new { background: rgba(107,107,138,0.2); color: var(--muted); }
+  .status-mastered { background: rgba(16,185,129,0.15); color: var(--green); }
+  .status-reviewing { background: rgba(245,158,11,0.15); color: var(--accent3); }
+
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .card-desc { font-size: 12px; color: var(--muted); line-height: 1.5; font-family: 'JetBrains Mono', monospace; }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .tag {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 2px;
+    background: rgba(124,58,237,0.1);
+    color: var(--accent2);
+    border: 1px solid rgba(6,182,212,0.2);
+  }
+
+  /* DETAIL VIEW */
+  #detail-view { display: none; }
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 8px 0;
+    margin-bottom: 20px;
+    transition: color 0.2s;
+    letter-spacing: 1px;
+  }
+  .back-btn:hover { color: var(--accent2); }
+
+  .detail-header {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .detail-num { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent); margin-bottom: 6px; }
+  .detail-title { font-size: 26px; font-weight: 800; margin-bottom: 10px; }
+  .detail-desc { color: var(--muted); line-height: 1.7; font-size: 14px; margin-bottom: 16px; }
+  .detail-when {
+    background: rgba(124,58,237,0.08);
+    border: 1px solid rgba(124,58,237,0.2);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .detail-when strong { color: var(--accent2); }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin: 20px 0 10px;
+  }
+
+  .problems-list { display: flex; flex-direction: column; gap: 8px; }
+  .problem-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .problem-name { font-size: 14px; font-weight: 600; }
+  .problem-diff {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 2px;
+  }
+  .diff-easy { background: rgba(16,185,129,0.15); color: var(--green); }
+  .diff-medium { background: rgba(245,158,11,0.15); color: var(--accent3); }
+  .diff-hard { background: rgba(239,68,68,0.15); color: var(--red); }
+
+  .template-box {
+    background: #0d0d16;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #a0a0c0;
+    white-space: pre-wrap;
+    overflow-x: auto;
+  }
+  .kw { color: #c792ea; }
+  .fn { color: #82aaff; }
+  .cm { color: #546e7a; }
+  .st { color: #c3e88d; }
+  .nm { color: #f78c6c; }
+
+  /* STATUS ACTIONS */
+  .status-actions { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .btn-mastered { background: rgba(16,185,129,0.1); color: var(--green); border-color: var(--green); }
+  .btn-mastered:hover { background: rgba(16,185,129,0.2); }
+  .btn-review { background: rgba(245,158,11,0.1); color: var(--accent3); border-color: var(--accent3); }
+  .btn-review:hover { background: rgba(245,158,11,0.2); }
+  .btn-reset { background: rgba(107,107,138,0.1); color: var(--muted); border-color: var(--border); }
+  .btn-reset:hover { color: var(--text); border-color: var(--muted); }
+
+  /* QUIZ MODE */
+  #quiz-view { display: none; }
+  .quiz-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 28px;
+    text-align: center;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .quiz-card::after {
+    content: attr(data-num);
+    position: absolute;
+    right: -10px;
+    top: -20px;
+    font-size: 120px;
+    font-weight: 800;
+    color: rgba(124,58,237,0.05);
+    font-family: 'JetBrains Mono', monospace;
+    pointer-events: none;
+  }
+  .quiz-q { font-size: 11px; font-family: 'JetBrains Mono', monospace; color: var(--accent2); letter-spacing: 2px; text-transform: uppercase; }
+  .quiz-title { font-size: 28px; font-weight: 800; }
+  .quiz-hint { font-size: 13px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  .quiz-reveal {
+    background: rgba(124,58,237,0.1);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+    display: none;
+    text-align: left;
+    width: 100%;
+  }
+  .quiz-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+  .btn-reveal { background: rgba(124,58,237,0.15); color: var(--accent); border-color: var(--accent); }
+  .btn-reveal:hover { background: rgba(124,58,237,0.25); }
+  .btn-knew { background: rgba(16,185,129,0.1); color: var(--green); border-color: var(--green); }
+  .btn-knew:hover { background: rgba(16,185,129,0.2); }
+  .btn-didnt { background: rgba(239,68,68,0.1); color: var(--red); border-color: var(--red); }
+  .btn-didnt:hover { background: rgba(239,68,68,0.2); }
+  .btn-next { background: rgba(6,182,212,0.1); color: var(--accent2); border-color: var(--accent2); }
+  .btn-next:hover { background: rgba(6,182,212,0.2); }
+
+  .quiz-progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .quiz-score { display: flex; gap: 16px; }
+  .score-good { color: var(--green); }
+  .score-bad { color: var(--red); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  @media (max-width: 480px) {
+    .pattern-grid { grid-template-columns: 1fr; }
+    .detail-title { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="header-badge">Interview Prep</div>
+    <h1>26 Coding Patterns</h1>
+    <p class="subtitle">// 19 core + 7 extended → full interview coverage</p>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-text" id="progressText">0 / 26 mastered</div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('all')">All Patterns</button>
+    <button class="tab" onclick="switchTab('review')">Need Review</button>
+    <button class="tab" onclick="switchTab('quiz')">Quiz Mode</button>
+  </div>
+
+  <!-- GRID VIEW -->
+  <div id="grid-view">
+    <div class="pattern-grid" id="patternGrid"></div>
+  </div>
+
+  <!-- DETAIL VIEW -->
+  <div id="detail-view">
+    <button class="back-btn" onclick="showGrid()">← BACK TO ALL PATTERNS</button>
+    <div id="detailContent"></div>
+  </div>
+
+  <!-- QUIZ VIEW -->
+  <div id="quiz-view">
+    <button class="back-btn" onclick="showGrid()">← EXIT QUIZ</button>
+    <div class="quiz-progress-top">
+      <span id="quizCounter">Card 1 / 19</span>
+      <div class="quiz-score">
+        <span class="score-good" id="quizGood">✓ 0</span>
+        <span class="score-bad" id="quizBad">✗ 0</span>
+      </div>
+    </div>
+    <div class="quiz-card" id="quizCard" data-num="01">
+      <div class="quiz-q">Pattern Recognition</div>
+      <div class="quiz-title" id="quizTitle">Two Pointers</div>
+      <div class="quiz-hint" id="quizHint">When do you use this pattern?</div>
+      <div class="quiz-reveal" id="quizReveal"></div>
+    </div>
+    <div class="quiz-actions" style="margin-top:16px">
+      <button class="btn btn-reveal" id="revealBtn" onclick="revealAnswer()">REVEAL</button>
+      <button class="btn btn-knew" id="knewBtn" onclick="markQuiz(true)" style="display:none">I KNEW IT</button>
+      <button class="btn btn-didnt" id="didntBtn" onclick="markQuiz(false)" style="display:none">DIDN'T KNOW</button>
+      <button class="btn btn-next" id="nextBtn" onclick="nextQuiz()" style="display:none">NEXT →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PATTERNS = [
+  {
+    id: 1, title: "Two Pointers",
+    desc: "Use two indices moving toward/away from each other to reduce O(n²) to O(n).",
+    when: "<strong>Use when:</strong> array/string is sorted, or you need pairs/triplets with a target sum, or checking palindromes. Classic signal: 'find pair that sums to X in sorted array'.",
+    tags: ["Array", "String", "O(n)"],
+    template: `<span class="kw">def</span> <span class="fn">two_pointer</span>(arr):
+    left, right = <span class="nm">0</span>, len(arr) - <span class="nm">1</span>
+    <span class="kw">while</span> left < right:
+        curr = arr[left] + arr[right]
+        <span class="kw">if</span> curr == target:
+            <span class="kw">return</span> [left, right]
+        <span class="kw">elif</span> curr < target:
+            left += <span class="nm">1</span>  <span class="cm"># need bigger</span>
+        <span class="kw">else</span>:
+            right -= <span class="nm">1</span>  <span class="cm"># need smaller</span>`,
+    problems: [
+      { name: "Valid Palindrome", diff: "easy" },
+      { name: "Two Sum II", diff: "medium" },
+      { name: "3Sum", diff: "medium" },
+      { name: "Container With Most Water", diff: "medium" },
+      { name: "Trapping Rain Water", diff: "hard" }
+    ],
+    solution: {
+      title: "3Sum", diff: "medium",
+      problem: "Given an integer array nums, return all triplets [nums[i], nums[j], nums[k]] such that i≠j≠k and nums[i]+nums[j]+nums[k]=0. The solution set must not contain duplicate triplets.",
+      approach: "Sort the array. Fix one element at index i, then use two pointers (left=i+1, right=end) to find pairs that sum to -nums[i]. Skip duplicates by advancing pointers past equal values.",
+      complexity: "Time: O(n²) · Space: O(1)",
+      code: `<span class="kw">def</span> <span class="fn">threeSum</span>(nums):
+    nums.sort()
+    result = []
+    <span class="kw">for</span> i <span class="kw">in</span> range(len(nums) - <span class="nm">2</span>):
+        <span class="kw">if</span> i > <span class="nm">0</span> <span class="kw">and</span> nums[i] == nums[i-<span class="nm">1</span>]: <span class="kw">continue</span>  <span class="cm"># skip dup</span>
+        left, right = i + <span class="nm">1</span>, len(nums) - <span class="nm">1</span>
+        <span class="kw">while</span> left < right:
+            s = nums[i] + nums[left] + nums[right]
+            <span class="kw">if</span> s == <span class="nm">0</span>:
+                result.append([nums[i], nums[left], nums[right]])
+                <span class="kw">while</span> left < right <span class="kw">and</span> nums[left] == nums[left+<span class="nm">1</span>]: left += <span class="nm">1</span>
+                <span class="kw">while</span> left < right <span class="kw">and</span> nums[right] == nums[right-<span class="nm">1</span>]: right -= <span class="nm">1</span>
+                left += <span class="nm">1</span>; right -= <span class="nm">1</span>
+            <span class="kw">elif</span> s < <span class="nm">0</span>: left += <span class="nm">1</span>
+            <span class="kw">else</span>: right -= <span class="nm">1</span>
+    <span class="kw">return</span> result`
+    }
+  },
+  {
+    id: 2, title: "Sliding Window",
+    desc: "Maintain a window of elements that expands/shrinks to satisfy a condition.",
+    when: "<strong>Use when:</strong> problem asks for subarray/substring of size k, longest/shortest subarray with a condition, or 'minimum window containing X'.",
+    tags: ["Array", "String", "O(n)"],
+    template: `<span class="kw">def</span> <span class="fn">sliding_window</span>(arr, k):
+    window_sum = sum(arr[:k])
+    max_sum = window_sum
+    <span class="kw">for</span> i <span class="kw">in</span> range(k, len(arr)):
+        window_sum += arr[i] - arr[i - k]
+        max_sum = max(max_sum, window_sum)
+    <span class="kw">return</span> max_sum
+
+<span class="cm"># Variable window: expand right, shrink left</span>
+left = <span class="nm">0</span>
+<span class="kw">for</span> right <span class="kw">in</span> range(len(arr)):
+    window.add(arr[right])
+    <span class="kw">while</span> invalid(window):
+        window.remove(arr[left])
+        left += <span class="nm">1</span>`,
+    problems: [
+      { name: "Maximum Average Subarray I", diff: "easy" },
+      { name: "Longest Substring Without Repeating", diff: "medium" },
+      { name: "Minimum Window Substring", diff: "hard" },
+      { name: "Sliding Window Maximum", diff: "hard" }
+    ],
+    solution: {
+      title: "Longest Substring Without Repeating Characters", diff: "medium",
+      problem: "Given a string s, find the length of the longest substring without repeating characters. Example: s='abcabcbb' → 3 ('abc').",
+      approach: "Use a variable-size window with a set tracking characters in the window. Expand right, and shrink left whenever a duplicate is found. Track the max window size seen.",
+      complexity: "Time: O(n) · Space: O(min(n,alphabet))",
+      code: `<span class="kw">def</span> <span class="fn">lengthOfLongestSubstring</span>(s):
+    char_set = set()
+    left = max_len = <span class="nm">0</span>
+    <span class="kw">for</span> right <span class="kw">in</span> range(len(s)):
+        <span class="kw">while</span> s[right] <span class="kw">in</span> char_set:
+            char_set.remove(s[left])
+            left += <span class="nm">1</span>
+        char_set.add(s[right])
+        max_len = max(max_len, right - left + <span class="nm">1</span>)
+    <span class="kw">return</span> max_len`
+    }
+  },
+  {
+    id: 3, title: "Fast & Slow Pointers",
+    desc: "Two pointers at different speeds. Slow moves 1 step, fast moves 2. Used for cycle detection.",
+    when: "<strong>Use when:</strong> linked list cycle detection, finding middle of linked list, finding start of cycle, or any problem on cyclic data.",
+    tags: ["Linked List", "Cycle", "O(n)"],
+    template: `<span class="kw">def</span> <span class="fn">has_cycle</span>(head):
+    slow = fast = head
+    <span class="kw">while</span> fast <span class="kw">and</span> fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        <span class="kw">if</span> slow == fast:
+            <span class="kw">return True</span>
+    <span class="kw">return False</span>
+
+<span class="cm"># Find middle: when fast reaches end, slow = middle</span>
+<span class="kw">def</span> <span class="fn">find_middle</span>(head):
+    slow = fast = head
+    <span class="kw">while</span> fast <span class="kw">and</span> fast.next:
+        slow = slow.next; fast = fast.next.next
+    <span class="kw">return</span> slow`,
+    problems: [
+      { name: "Linked List Cycle", diff: "easy" },
+      { name: "Middle of Linked List", diff: "easy" },
+      { name: "Linked List Cycle II", diff: "medium" },
+      { name: "Happy Number", diff: "easy" }
+    ],
+    solution: {
+      title: "Linked List Cycle II", diff: "medium",
+      problem: "Given head of a linked list, return the node where the cycle begins. If no cycle, return null. Do it in O(1) extra space.",
+      approach: "Phase 1: detect cycle with slow/fast. Phase 2: reset one pointer to head. Move both one step at a time — they meet exactly at the cycle start (mathematical proof via distances).",
+      complexity: "Time: O(n) · Space: O(1)",
+      code: `<span class="kw">def</span> <span class="fn">detectCycle</span>(head):
+    slow = fast = head
+    <span class="cm"># Phase 1: detect cycle</span>
+    <span class="kw">while</span> fast <span class="kw">and</span> fast.next:
+        slow = slow.next
+        fast = fast.next.next
+        <span class="kw">if</span> slow == fast: <span class="kw">break</span>
+    <span class="kw">else</span>:
+        <span class="kw">return None</span>  <span class="cm"># no cycle</span>
+    <span class="cm"># Phase 2: find cycle start</span>
+    slow = head
+    <span class="kw">while</span> slow != fast:
+        slow = slow.next
+        fast = fast.next
+    <span class="kw">return</span> slow`
+    }
+  },
+  {
+    id: 4, title: "Merge Intervals",
+    desc: "Sort intervals by start time, then merge overlapping ones by comparing end times.",
+    when: "<strong>Use when:</strong> problem involves intervals/ranges, scheduling, overlapping meetings, or insertion into sorted interval list.",
+    tags: ["Array", "Sorting", "Intervals"],
+    template: `<span class="kw">def</span> <span class="fn">merge</span>(intervals):
+    intervals.sort(key=<span class="kw">lambda</span> x: x[<span class="nm">0</span>])
+    merged = [intervals[<span class="nm">0</span>]]
+    <span class="kw">for</span> start, end <span class="kw">in</span> intervals[<span class="nm">1</span>:]:
+        <span class="kw">if</span> start <= merged[-<span class="nm">1</span>][<span class="nm">1</span>]:  <span class="cm"># overlap</span>
+            merged[-<span class="nm">1</span>][<span class="nm">1</span>] = max(merged[-<span class="nm">1</span>][<span class="nm">1</span>], end)
+        <span class="kw">else</span>:
+            merged.append([start, end])
+    <span class="kw">return</span> merged`,
+    problems: [
+      { name: "Merge Intervals", diff: "medium" },
+      { name: "Insert Interval", diff: "medium" },
+      { name: "Non-overlapping Intervals", diff: "medium" },
+      { name: "Meeting Rooms II", diff: "medium" }
+    ],
+    solution: {
+      title: "Merge Intervals", diff: "medium",
+      problem: "Given an array of intervals where intervals[i]=[start,end], merge all overlapping intervals and return the resulting array. Example: [[1,3],[2,6],[8,10]] → [[1,6],[8,10]].",
+      approach: "Sort by start time. Iterate: if current start ≤ last merged end, extend the end to max of both. Otherwise append as new interval.",
+      complexity: "Time: O(n log n) · Space: O(n)",
+      code: `<span class="kw">def</span> <span class="fn">merge</span>(intervals):
+    intervals.sort(key=<span class="kw">lambda</span> x: x[<span class="nm">0</span>])
+    merged = [intervals[<span class="nm">0</span>]]
+    <span class="kw">for</span> start, end <span class="kw">in</span> intervals[<span class="nm">1</span>:]:
+        <span class="kw">if</span> start <= merged[-<span class="nm">1</span>][<span class="nm">1</span>]:
+            merged[-<span class="nm">1</span>][<span class="nm">1</span>] = max(merged[-<span class="nm">1</span>][<span class="nm">1</span>], end)
+        <span class="kw">else</span>:
+            merged.append([start, end])
+    <span class="kw">return</span> merged`
+    }
+  },
+  {
+    id: 5, title: "Cyclic Sort",
+    desc: "Place each number at its correct index. Works on arrays with numbers 1 to n.",
+    when: "<strong>Use when:</strong> array contains numbers in range [1, n] or [0, n-1], and you need to find missing/duplicate numbers without extra space.",
+    tags: ["Array", "In-place", "O(n)"],
+    template: `<span class="kw">def</span> <span class="fn">cyclic_sort</span>(nums):
+    i = <span class="nm">0</span>
+    <span class="kw">while</span> i < len(nums):
+        j = nums[i] - <span class="nm">1</span>  <span class="cm"># correct index</span>
+        <span class="kw">if</span> nums[i] != nums[j]:
+            nums[i], nums[j] = nums[j], nums[i]
+        <span class="kw">else</span>:
+            i += <span class="nm">1</span>
+    <span class="cm"># Now scan for mismatch = missing/duplicate</span>
+    <span class="kw">for</span> i, num <span class="kw">in</span> enumerate(nums):
+        <span class="kw">if</span> num != i + <span class="nm">1</span>:
+            <span class="kw">return</span> i + <span class="nm">1</span>  <span class="cm"># missing number</span>`,
+    problems: [
+      { name: "Missing Number", diff: "easy" },
+      { name: "Find All Duplicates", diff: "medium" },
+      { name: "Find the Duplicate Number", diff: "medium" },
+      { name: "First Missing Positive", diff: "hard" }
+    ],
+    solution: {
+      title: "Find the Duplicate Number", diff: "medium",
+      problem: "Given array nums of n+1 integers where each integer is in [1,n], find the duplicate number without modifying the array and using O(1) extra space.",
+      approach: "Apply cyclic sort: place each num at index num-1. If nums[i] already equals the value we want to place there (and i ≠ nums[i]-1), we found the duplicate.",
+      complexity: "Time: O(n) · Space: O(1)",
+      code: `<span class="kw">def</span> <span class="fn">findDuplicate</span>(nums):
+    i = <span class="nm">0</span>
+    <span class="kw">while</span> i < len(nums):
+        j = nums[i] - <span class="nm">1</span>
+        <span class="kw">if</span> nums[i] != i + <span class="nm">1</span>:
+            <span class="kw">if</span> nums[i] != nums[j]:
+                nums[i], nums[j] = nums[j], nums[i]
+            <span class="kw">else</span>:
+                <span class="kw">return</span> nums[i]  <span class="cm"># duplicate found!</span>
+        <span class="kw">else</span>:
+            i += <span class="nm">1</span>
+    <span class="kw">return</span> -<span class="nm">1</span>`
+    }
+  },
+  {
+    id: 6, title: "In-place Linked List Reversal",
+    desc: "Reverse a linked list (or sublist) using three pointers: prev, curr, next.",
+    when: "<strong>Use when:</strong> need to reverse a linked list or a portion of it, rotate a list, or reverse every k-group.",
+    tags: ["Linked List", "In-place", "Pointers"],
+    template: `<span class="kw">def</span> <span class="fn">reverse_list</span>(head):
+    prev = <span class="kw">None</span>
+    curr = head
+    <span class="kw">while</span> curr:
+        nxt = curr.next    <span class="cm"># save next</span>
+        curr.next = prev   <span class="cm"># reverse link</span>
+        prev = curr        <span class="cm"># advance prev</span>
+        curr = nxt         <span class="cm"># advance curr</span>
+    <span class="kw">return</span> prev  <span class="cm"># new head</span>`,
+    problems: [
+      { name: "Reverse Linked List", diff: "easy" },
+      { name: "Reverse Linked List II", diff: "medium" },
+      { name: "Reverse Nodes in k-Group", diff: "hard" },
+      { name: "Rotate List", diff: "medium" }
+    ],
+    solution: {
+      title: "Reverse Linked List II", diff: "medium",
+      problem: "Given head of a linked list and integers left and right (left≤right), reverse the nodes from position left to right, and return the modified list.",
+      approach: "Walk to the node just before position left. Then reverse the sublist by re-linking nodes one by one, inserting each next node right after the start of the reversed segment.",
+      complexity: "Time: O(n) · Space: O(1)",
+      code: `<span class="kw">def</span> <span class="fn">reverseBetween</span>(head, left, right):
+    dummy = ListNode(<span class="nm">0</span>, head)
+    prev = dummy
+    <span class="kw">for</span> _ <span class="kw">in</span> range(left - <span class="nm">1</span>):
+        prev = prev.next
+    curr = prev.next
+    <span class="kw">for</span> _ <span class="kw">in</span> range(right - left):
+        nxt = curr.next
+        curr.next = nxt.next
+        nxt.next = prev.next
+        prev.next = nxt
+    <span class="kw">return</span> dummy.next`
+    }
+  },
+  {
+    id: 7, title: "Tree BFS",
+    desc: "Level-by-level traversal using a queue. Process all nodes at depth d before depth d+1.",
+    when: "<strong>Use when:</strong> need level order traversal, find shortest path in unweighted graph, process nodes level by level, or find min depth.",
+    tags: ["Tree", "Queue", "BFS"],
+    template: `<span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">def</span> <span class="fn">bfs</span>(root):
+    <span class="kw">if not</span> root: <span class="kw">return</span> []
+    result, queue = [], deque([root])
+    <span class="kw">while</span> queue:
+        level = []
+        <span class="kw">for</span> _ <span class="kw">in</span> range(len(queue)):  <span class="cm"># level size</span>
+            node = queue.popleft()
+            level.append(node.val)
+            <span class="kw">if</span> node.left: queue.append(node.left)
+            <span class="kw">if</span> node.right: queue.append(node.right)
+        result.append(level)
+    <span class="kw">return</span> result`,
+    problems: [
+      { name: "Binary Tree Level Order Traversal", diff: "medium" },
+      { name: "Binary Tree Zigzag Level Order", diff: "medium" },
+      { name: "Minimum Depth of Binary Tree", diff: "easy" },
+      { name: "Populating Next Right Pointers", diff: "medium" }
+    ],
+    solution: {
+      title: "Binary Tree Zigzag Level Order Traversal", diff: "medium",
+      problem: "Given root of a binary tree, return the zigzag level order traversal of its nodes' values — left to right on level 1, right to left on level 2, alternating.",
+      approach: "Standard BFS level-by-level. Toggle a boolean flag each level. When flag is True, reverse the collected level before appending to results.",
+      complexity: "Time: O(n) · Space: O(n)",
+      code: `<span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">def</span> <span class="fn">zigzagLevelOrder</span>(root):
+    <span class="kw">if not</span> root: <span class="kw">return</span> []
+    result, queue, left_to_right = [], deque([root]), <span class="kw">True</span>
+    <span class="kw">while</span> queue:
+        level = []
+        <span class="kw">for</span> _ <span class="kw">in</span> range(len(queue)):
+            node = queue.popleft()
+            level.append(node.val)
+            <span class="kw">if</span> node.left: queue.append(node.left)
+            <span class="kw">if</span> node.right: queue.append(node.right)
+        result.append(level <span class="kw">if</span> left_to_right <span class="kw">else</span> level[::-<span class="nm">1</span>])
+        left_to_right = <span class="kw">not</span> left_to_right
+    <span class="kw">return</span> result`
+    }
+  },
+  {
+    id: 8, title: "Tree DFS",
+    desc: "Depth-first traversal via recursion or explicit stack. Pre/in/post-order.",
+    when: "<strong>Use when:</strong> path sum problems, tree height/depth, ancestor problems, serialize/deserialize, validate BST.",
+    tags: ["Tree", "Recursion", "DFS"],
+    template: `<span class="kw">def</span> <span class="fn">dfs</span>(root, path, target):
+    <span class="kw">if not</span> root: <span class="kw">return False</span>
+    path.append(root.val)
+    <span class="cm"># Check leaf</span>
+    <span class="kw">if not</span> root.left <span class="kw">and not</span> root.right:
+        <span class="kw">if</span> sum(path) == target: <span class="kw">return True</span>
+    found = (dfs(root.left, path, target) <span class="kw">or</span>
+             dfs(root.right, path, target))
+    path.pop()  <span class="cm"># backtrack</span>
+    <span class="kw">return</span> found`,
+    problems: [
+      { name: "Path Sum", diff: "easy" },
+      { name: "Path Sum II", diff: "medium" },
+      { name: "Diameter of Binary Tree", diff: "easy" },
+      { name: "Binary Tree Maximum Path Sum", diff: "hard" }
+    ],
+    solution: {
+      title: "Diameter of Binary Tree", diff: "easy",
+      problem: "Given root of a binary tree, return the length of the diameter — the longest path between any two nodes (path doesn't need to pass through root). Length = number of edges.",
+      approach: "DFS post-order: for each node, the height of left + height of right = diameter through that node. Track global max. Return height (1 + max child height) up the call stack.",
+      complexity: "Time: O(n) · Space: O(h)",
+      code: `<span class="kw">def</span> <span class="fn">diameterOfBinaryTree</span>(root):
+    self_diameter = [<span class="nm">0</span>]
+    <span class="kw">def</span> <span class="fn">height</span>(node):
+        <span class="kw">if not</span> node: <span class="kw">return</span> <span class="nm">0</span>
+        left = height(node.left)
+        right = height(node.right)
+        self_diameter[<span class="nm">0</span>] = max(self_diameter[<span class="nm">0</span>], left + right)
+        <span class="kw">return</span> <span class="nm">1</span> + max(left, right)
+    height(root)
+    <span class="kw">return</span> self_diameter[<span class="nm">0</span>]`
+    }
+  },
+  {
+    id: 9, title: "Two Heaps",
+    desc: "Maintain a max-heap for lower half and min-heap for upper half to track median efficiently.",
+    when: "<strong>Use when:</strong> need to find median from stream, or split elements into two balanced groups with quick access to max/min of each.",
+    tags: ["Heap", "Priority Queue", "O(log n)"],
+    template: `<span class="kw">import</span> heapq
+<span class="kw">class</span> <span class="fn">MedianFinder</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.lo = []   <span class="cm"># max-heap (negate values)</span>
+        self.hi = []   <span class="cm"># min-heap</span>
+    <span class="kw">def</span> <span class="fn">add</span>(self, num):
+        heapq.heappush(self.lo, -num)
+        heapq.heappush(self.hi, -heapq.heappop(self.lo))
+        <span class="kw">if</span> len(self.lo) < len(self.hi):
+            heapq.heappush(self.lo, -heapq.heappop(self.hi))
+    <span class="kw">def</span> <span class="fn">median</span>(self):
+        <span class="kw">if</span> len(self.lo) > len(self.hi): <span class="kw">return</span> -self.lo[<span class="nm">0</span>]
+        <span class="kw">return</span> (-self.lo[<span class="nm">0</span>] + self.hi[<span class="nm">0</span>]) / <span class="nm">2</span>`,
+    problems: [
+      { name: "Find Median from Data Stream", diff: "hard" },
+      { name: "Sliding Window Median", diff: "hard" },
+      { name: "IPO", diff: "hard" }
+    ],
+    solution: {
+      title: "Find Median from Data Stream", diff: "hard",
+      problem: "Design a data structure that supports: addNum(int num) and findMedian() returning the median of all added numbers so far. Median of even count = average of two middles.",
+      approach: "Maintain two heaps: max-heap lo for lower half, min-heap hi for upper half. Always rebalance so sizes differ by at most 1. Median is lo's top (or average of both tops).",
+      complexity: "Time: O(log n) add · O(1) median · Space: O(n)",
+      code: `<span class="kw">import</span> heapq
+<span class="kw">class</span> <span class="fn">MedianFinder</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.lo = []  <span class="cm"># max-heap (negated)</span>
+        self.hi = []  <span class="cm"># min-heap</span>
+    <span class="kw">def</span> <span class="fn">addNum</span>(self, num):
+        heapq.heappush(self.lo, -num)
+        heapq.heappush(self.hi, -heapq.heappop(self.lo))
+        <span class="kw">if</span> len(self.lo) < len(self.hi):
+            heapq.heappush(self.lo, -heapq.heappop(self.hi))
+    <span class="kw">def</span> <span class="fn">findMedian</span>(self):
+        <span class="kw">if</span> len(self.lo) > len(self.hi):
+            <span class="kw">return</span> -self.lo[<span class="nm">0</span>]
+        <span class="kw">return</span> (-self.lo[<span class="nm">0</span>] + self.hi[<span class="nm">0</span>]) / <span class="nm">2.0</span>`
+    }
+  },
+  {
+    id: 10, title: "Subsets / Backtracking",
+    desc: "Build all combinations/permutations by making a choice, recursing, then undoing the choice.",
+    when: "<strong>Use when:</strong> generate all subsets, permutations, combinations, or solve constraint satisfaction (N-Queens, Sudoku).",
+    tags: ["Recursion", "Backtracking", "O(2^n)"],
+    template: `<span class="kw">def</span> <span class="fn">subsets</span>(nums):
+    result = []
+    <span class="kw">def</span> <span class="fn">backtrack</span>(start, path):
+        result.append(path[:])  <span class="cm"># record state</span>
+        <span class="kw">for</span> i <span class="kw">in</span> range(start, len(nums)):
+            path.append(nums[i])    <span class="cm"># choose</span>
+            backtrack(i + <span class="nm">1</span>, path)  <span class="cm"># explore</span>
+            path.pop()              <span class="cm"># undo</span>
+    backtrack(<span class="nm">0</span>, [])
+    <span class="kw">return</span> result`,
+    problems: [
+      { name: "Subsets", diff: "medium" },
+      { name: "Permutations", diff: "medium" },
+      { name: "Combination Sum", diff: "medium" },
+      { name: "N-Queens", diff: "hard" }
+    ],
+    solution: {
+      title: "Combination Sum", diff: "medium",
+      problem: "Given an array of distinct integers candidates and a target integer, return all unique combinations where chosen numbers sum to target. The same number may be used unlimited times.",
+      approach: "Backtrack: at each step choose candidates[i] (allow reuse by not incrementing start), recurse, then undo. Prune when running sum exceeds target.",
+      complexity: "Time: O(n^(T/M)) · Space: O(T/M) stack",
+      code: `<span class="kw">def</span> <span class="fn">combinationSum</span>(candidates, target):
+    result = []
+    <span class="kw">def</span> <span class="fn">backtrack</span>(start, path, remaining):
+        <span class="kw">if</span> remaining == <span class="nm">0</span>:
+            result.append(path[:])
+            <span class="kw">return</span>
+        <span class="kw">for</span> i <span class="kw">in</span> range(start, len(candidates)):
+            c = candidates[i]
+            <span class="kw">if</span> c > remaining: <span class="kw">break</span>  <span class="cm"># sort first to prune</span>
+            path.append(c)
+            backtrack(i, path, remaining - c)  <span class="cm"># reuse i</span>
+            path.pop()
+    candidates.sort()
+    backtrack(<span class="nm">0</span>, [], target)
+    <span class="kw">return</span> result`
+    }
+  },
+  {
+    id: 11, title: "Modified Binary Search",
+    desc: "Binary search on sorted/rotated arrays, or search space (not just arrays).",
+    when: "<strong>Use when:</strong> array is sorted or rotated, find first/last occurrence, find target in rotated array, or search for answer in a numerical range.",
+    tags: ["Array", "Binary Search", "O(log n)"],
+    template: `<span class="kw">def</span> <span class="fn">binary_search</span>(arr, target):
+    lo, hi = <span class="nm">0</span>, len(arr) - <span class="nm">1</span>
+    <span class="kw">while</span> lo <= hi:
+        mid = lo + (hi - lo) // <span class="nm">2</span>
+        <span class="kw">if</span> arr[mid] == target: <span class="kw">return</span> mid
+        <span class="kw">elif</span> arr[mid] < target: lo = mid + <span class="nm">1</span>
+        <span class="kw">else</span>: hi = mid - <span class="nm">1</span>
+    <span class="kw">return</span> -<span class="nm">1</span>
+
+<span class="cm"># Rotated array: check which half is sorted</span>
+<span class="kw">if</span> arr[lo] <= arr[mid]:  <span class="cm"># left half sorted</span>
+    <span class="kw">if</span> arr[lo] <= target < arr[mid]: hi = mid - <span class="nm">1</span>
+    <span class="kw">else</span>: lo = mid + <span class="nm">1</span>`,
+    problems: [
+      { name: "Binary Search", diff: "easy" },
+      { name: "Search in Rotated Sorted Array", diff: "medium" },
+      { name: "Find Minimum in Rotated Array", diff: "medium" },
+      { name: "Koko Eating Bananas", diff: "medium" }
+    ],
+    solution: {
+      title: "Koko Eating Bananas", diff: "medium",
+      problem: "Koko has n piles of bananas and h hours. She eats at speed k bananas/hour (one pile per hour). Find the minimum k such that she finishes all piles within h hours.",
+      approach: "Binary search on the answer space [1, max(piles)]. For a given speed k, hours needed = sum(ceil(pile/k)). Find the smallest k where total hours ≤ h.",
+      complexity: "Time: O(n log m) where m=max pile · Space: O(1)",
+      code: `<span class="kw">import</span> math
+<span class="kw">def</span> <span class="fn">minEatingSpeed</span>(piles, h):
+    lo, hi = <span class="nm">1</span>, max(piles)
+    <span class="kw">while</span> lo < hi:
+        mid = (lo + hi) // <span class="nm">2</span>
+        hours = sum(math.ceil(p / mid) <span class="kw">for</span> p <span class="kw">in</span> piles)
+        <span class="kw">if</span> hours <= h:
+            hi = mid   <span class="cm"># might do better</span>
+        <span class="kw">else</span>:
+            lo = mid + <span class="nm">1</span>  <span class="cm"># too slow</span>
+    <span class="kw">return</span> lo`
+    }
+  },
+  {
+    id: 12, title: "Top K Elements",
+    desc: "Use a min-heap of size K to track the K largest elements efficiently.",
+    when: "<strong>Use when:</strong> 'find K largest/smallest/most frequent', 'K closest points'. Heap beats sorting when K << N.",
+    tags: ["Heap", "Priority Queue", "O(n log k)"],
+    template: `<span class="kw">import</span> heapq
+<span class="kw">def</span> <span class="fn">top_k</span>(nums, k):
+    <span class="cm"># Min-heap of size k → keeps k largest</span>
+    heap = []
+    <span class="kw">for</span> num <span class="kw">in</span> nums:
+        heapq.heappush(heap, num)
+        <span class="kw">if</span> len(heap) > k:
+            heapq.heappop(heap)  <span class="cm"># remove smallest</span>
+    <span class="kw">return</span> list(heap)
+
+<span class="cm"># Or use nlargest (O(n log k))</span>
+heapq.nlargest(k, nums)`,
+    problems: [
+      { name: "Kth Largest Element", diff: "medium" },
+      { name: "Top K Frequent Elements", diff: "medium" },
+      { name: "K Closest Points to Origin", diff: "medium" },
+      { name: "Find K Pairs with Smallest Sums", diff: "medium" }
+    ],
+    solution: {
+      title: "Top K Frequent Elements", diff: "medium",
+      problem: "Given integer array nums and integer k, return the k most frequent elements. You may return the answer in any order. Example: nums=[1,1,1,2,2,3], k=2 → [1,2].",
+      approach: "Count frequencies with a hash map. Use a min-heap of size k on (frequency, num). After processing all elements, the heap contains exactly the k most frequent.",
+      complexity: "Time: O(n log k) · Space: O(n)",
+      code: `<span class="kw">import</span> heapq
+<span class="kw">from</span> collections <span class="kw">import</span> Counter
+<span class="kw">def</span> <span class="fn">topKFrequent</span>(nums, k):
+    count = Counter(nums)
+    heap = []
+    <span class="kw">for</span> num, freq <span class="kw">in</span> count.items():
+        heapq.heappush(heap, (freq, num))
+        <span class="kw">if</span> len(heap) > k:
+            heapq.heappop(heap)  <span class="cm"># evict least frequent</span>
+    <span class="kw">return</span> [num <span class="kw">for</span> freq, num <span class="kw">in</span> heap]`
+    }
+  },
+  {
+    id: 13, title: "K-way Merge",
+    desc: "Use a min-heap to merge K sorted lists/arrays efficiently.",
+    when: "<strong>Use when:</strong> merge K sorted lists/arrays, find smallest range covering K lists, or any problem with multiple sorted inputs.",
+    tags: ["Heap", "Merge", "O(n log k)"],
+    template: `<span class="kw">import</span> heapq
+<span class="kw">def</span> <span class="fn">merge_k_lists</span>(lists):
+    heap, result = [], []
+    <span class="cm"># Push (value, list_idx, element_idx)</span>
+    <span class="kw">for</span> i, lst <span class="kw">in</span> enumerate(lists):
+        <span class="kw">if</span> lst: heapq.heappush(heap, (lst[<span class="nm">0</span>], i, <span class="nm">0</span>))
+    <span class="kw">while</span> heap:
+        val, i, j = heapq.heappop(heap)
+        result.append(val)
+        <span class="kw">if</span> j + <span class="nm">1</span> < len(lists[i]):
+            heapq.heappush(heap, (lists[i][j+<span class="nm">1</span>], i, j+<span class="nm">1</span>))
+    <span class="kw">return</span> result`,
+    problems: [
+      { name: "Merge K Sorted Lists", diff: "hard" },
+      { name: "Kth Smallest in Sorted Matrix", diff: "medium" },
+      { name: "Smallest Range Covering K Lists", diff: "hard" }
+    ],
+    solution: {
+      title: "Merge K Sorted Lists", diff: "hard",
+      problem: "You are given an array of k linked-lists, each sorted in ascending order. Merge all linked-lists into one sorted linked-list and return it.",
+      approach: "Push the head of each list into a min-heap with (val, list_idx, node). Pop the smallest, append to result, then push that node's next (if exists). Repeat until heap is empty.",
+      complexity: "Time: O(n log k) · Space: O(k)",
+      code: `<span class="kw">import</span> heapq
+<span class="kw">def</span> <span class="fn">mergeKLists</span>(lists):
+    dummy = curr = ListNode(<span class="nm">0</span>)
+    heap = []
+    <span class="kw">for</span> i, node <span class="kw">in</span> enumerate(lists):
+        <span class="kw">if</span> node:
+            heapq.heappush(heap, (node.val, i, node))
+    <span class="kw">while</span> heap:
+        val, i, node = heapq.heappop(heap)
+        curr.next = node
+        curr = curr.next
+        <span class="kw">if</span> node.next:
+            heapq.heappush(heap, (node.next.val, i, node.next))
+    <span class="kw">return</span> dummy.next`
+    }
+  },
+  {
+    id: 14, title: "Dynamic Programming",
+    desc: "Break problem into overlapping subproblems. Memoize or use bottom-up tabulation.",
+    when: "<strong>Use when:</strong> 'optimal substructure' + 'overlapping subproblems'. Key signals: min/max/count ways, can we do X, is it possible. Try recursion + memo first, then convert to DP table.",
+    tags: ["DP", "Memoization", "Optimization"],
+    template: `<span class="cm"># Top-down (memoization)</span>
+<span class="kw">from</span> functools <span class="kw">import</span> lru_cache
+@lru_cache(maxsize=<span class="kw">None</span>)
+<span class="kw">def</span> <span class="fn">dp</span>(i):
+    <span class="kw">if</span> i <= <span class="nm">1</span>: <span class="kw">return</span> i
+    <span class="kw">return</span> dp(i-<span class="nm">1</span>) + dp(i-<span class="nm">2</span>)
+
+<span class="cm"># Bottom-up (tabulation)</span>
+dp = [<span class="nm">0</span>] * (n + <span class="nm">1</span>)
+dp[<span class="nm">0</span>], dp[<span class="nm">1</span>] = <span class="nm">0</span>, <span class="nm">1</span>
+<span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">2</span>, n + <span class="nm">1</span>):
+    dp[i] = dp[i-<span class="nm">1</span>] + dp[i-<span class="nm">2</span>]`,
+    problems: [
+      { name: "Climbing Stairs", diff: "easy" },
+      { name: "Coin Change", diff: "medium" },
+      { name: "Longest Common Subsequence", diff: "medium" },
+      { name: "0/1 Knapsack", diff: "medium" },
+      { name: "Edit Distance", diff: "medium" }
+    ],
+    solution: {
+      title: "Coin Change", diff: "medium",
+      problem: "Given coins of different denominations and amount, return the fewest coins needed to make that amount. Return -1 if impossible. Example: coins=[1,5,11], amount=15 → 3 (5+5+5).",
+      approach: "Bottom-up DP: dp[i] = min coins to make amount i. For each amount, try every coin: dp[i] = min(dp[i], dp[i-coin]+1). Initialize dp[0]=0, rest=infinity.",
+      complexity: "Time: O(amount × coins) · Space: O(amount)",
+      code: `<span class="kw">def</span> <span class="fn">coinChange</span>(coins, amount):
+    dp = [float(<span class="st">'inf'</span>)] * (amount + <span class="nm">1</span>)
+    dp[<span class="nm">0</span>] = <span class="nm">0</span>
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">1</span>, amount + <span class="nm">1</span>):
+        <span class="kw">for</span> coin <span class="kw">in</span> coins:
+            <span class="kw">if</span> coin <= i:
+                dp[i] = min(dp[i], dp[i - coin] + <span class="nm">1</span>)
+    <span class="kw">return</span> dp[amount] <span class="kw">if</span> dp[amount] != float(<span class="st">'inf'</span>) <span class="kw">else</span> -<span class="nm">1</span>`
+    }
+  },
+  {
+    id: 15, title: "Graph BFS/DFS",
+    desc: "Traverse graph nodes using BFS (queue, shortest path) or DFS (stack/recursion, connectivity).",
+    when: "<strong>Use when:</strong> connected components, cycle detection, shortest path (BFS), islands problem, topological sort setup.",
+    tags: ["Graph", "BFS", "DFS"],
+    template: `<span class="cm"># DFS iterative</span>
+<span class="kw">def</span> <span class="fn">dfs</span>(graph, start):
+    visited, stack = set(), [start]
+    <span class="kw">while</span> stack:
+        node = stack.pop()
+        <span class="kw">if</span> node <span class="kw">not in</span> visited:
+            visited.add(node)
+            stack.extend(graph[node])
+    <span class="kw">return</span> visited
+
+<span class="cm"># BFS shortest path</span>
+<span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">def</span> <span class="fn">bfs</span>(graph, start):
+    visited = {start: <span class="nm">0</span>}
+    queue = deque([start])
+    <span class="kw">while</span> queue:
+        node = queue.popleft()
+        <span class="kw">for</span> nb <span class="kw">in</span> graph[node]:
+            <span class="kw">if</span> nb <span class="kw">not in</span> visited:
+                visited[nb] = visited[node] + <span class="nm">1</span>
+                queue.append(nb)`,
+    problems: [
+      { name: "Number of Islands", diff: "medium" },
+      { name: "Clone Graph", diff: "medium" },
+      { name: "Word Ladder", diff: "hard" },
+      { name: "Pacific Atlantic Water Flow", diff: "medium" }
+    ],
+    solution: {
+      title: "Number of Islands", diff: "medium",
+      problem: "Given a 2D grid of '1's (land) and '0's (water), return the number of islands. An island is surrounded by water and formed by connecting adjacent land cells horizontally or vertically.",
+      approach: "DFS from every unvisited '1'. When you land on a '1', mark it visited (set to '0') and recursively visit all 4 neighbors. Each DFS call = one island.",
+      complexity: "Time: O(m×n) · Space: O(m×n) stack",
+      code: `<span class="kw">def</span> <span class="fn">numIslands</span>(grid):
+    <span class="kw">if not</span> grid: <span class="kw">return</span> <span class="nm">0</span>
+    count = <span class="nm">0</span>
+    <span class="kw">def</span> <span class="fn">dfs</span>(r, c):
+        <span class="kw">if</span> r < <span class="nm">0</span> <span class="kw">or</span> r >= len(grid) <span class="kw">or</span> c < <span class="nm">0</span> <span class="kw">or</span> c >= len(grid[<span class="nm">0</span>]) <span class="kw">or</span> grid[r][c] != <span class="st">'1'</span>:
+            <span class="kw">return</span>
+        grid[r][c] = <span class="st">'0'</span>  <span class="cm"># mark visited</span>
+        dfs(r+<span class="nm">1</span>,c); dfs(r-<span class="nm">1</span>,c); dfs(r,c+<span class="nm">1</span>); dfs(r,c-<span class="nm">1</span>)
+    <span class="kw">for</span> r <span class="kw">in</span> range(len(grid)):
+        <span class="kw">for</span> c <span class="kw">in</span> range(len(grid[<span class="nm">0</span>])):
+            <span class="kw">if</span> grid[r][c] == <span class="st">'1'</span>:
+                dfs(r, c); count += <span class="nm">1</span>
+    <span class="kw">return</span> count`
+    }
+  },
+  {
+    id: 16, title: "Topological Sort",
+    desc: "Order nodes of a DAG such that all dependencies come before dependents.",
+    when: "<strong>Use when:</strong> course prerequisites, task scheduling, build order, any problem with directed dependencies and no cycles.",
+    tags: ["Graph", "DAG", "Kahn's Algorithm"],
+    template: `<span class="kw">from</span> collections <span class="kw">import</span> deque, defaultdict
+<span class="kw">def</span> <span class="fn">topo_sort</span>(n, edges):
+    in_degree = [<span class="nm">0</span>] * n
+    graph = defaultdict(list)
+    <span class="kw">for</span> u, v <span class="kw">in</span> edges:
+        graph[u].append(v)
+        in_degree[v] += <span class="nm">1</span>
+    queue = deque(i <span class="kw">for</span> i <span class="kw">in</span> range(n) <span class="kw">if</span> in_degree[i] == <span class="nm">0</span>)
+    order = []
+    <span class="kw">while</span> queue:
+        node = queue.popleft()
+        order.append(node)
+        <span class="kw">for</span> nb <span class="kw">in</span> graph[node]:
+            in_degree[nb] -= <span class="nm">1</span>
+            <span class="kw">if</span> in_degree[nb] == <span class="nm">0</span>: queue.append(nb)
+    <span class="kw">return</span> order <span class="kw">if</span> len(order) == n <span class="kw">else</span> []  <span class="cm"># [] = cycle</span>`,
+    problems: [
+      { name: "Course Schedule", diff: "medium" },
+      { name: "Course Schedule II", diff: "medium" },
+      { name: "Alien Dictionary", diff: "hard" },
+      { name: "Sequence Reconstruction", diff: "medium" }
+    ],
+    solution: {
+      title: "Course Schedule II", diff: "medium",
+      problem: "There are numCourses courses (0 to n-1). prerequisites[i]=[a,b] means you must take b before a. Return an ordering to finish all courses, or [] if impossible (cycle).",
+      approach: "Kahn's algorithm: build in-degree array + adjacency list. Enqueue all 0-in-degree nodes. Process queue: decrement neighbors' in-degree, enqueue if they reach 0. If order length < n, there's a cycle.",
+      complexity: "Time: O(V+E) · Space: O(V+E)",
+      code: `<span class="kw">from</span> collections <span class="kw">import</span> deque, defaultdict
+<span class="kw">def</span> <span class="fn">findOrder</span>(n, prereqs):
+    in_deg = [<span class="nm">0</span>] * n
+    graph = defaultdict(list)
+    <span class="kw">for</span> a, b <span class="kw">in</span> prereqs:
+        graph[b].append(a)
+        in_deg[a] += <span class="nm">1</span>
+    queue = deque(i <span class="kw">for</span> i <span class="kw">in</span> range(n) <span class="kw">if</span> in_deg[i] == <span class="nm">0</span>)
+    order = []
+    <span class="kw">while</span> queue:
+        node = queue.popleft()
+        order.append(node)
+        <span class="kw">for</span> nb <span class="kw">in</span> graph[node]:
+            in_deg[nb] -= <span class="nm">1</span>
+            <span class="kw">if</span> in_deg[nb] == <span class="nm">0</span>: queue.append(nb)
+    <span class="kw">return</span> order <span class="kw">if</span> len(order) == n <span class="kw">else</span> []`
+    }
+  },
+  {
+    id: 17, title: "Trie",
+    desc: "Prefix tree for efficient string search, autocomplete, and prefix matching.",
+    when: "<strong>Use when:</strong> autocomplete/typeahead, word search in dictionary, prefix matching, replace hash map of strings when you care about prefixes.",
+    tags: ["Tree", "String", "O(m)"],
+    template: `<span class="kw">class</span> <span class="fn">TrieNode</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.children = {}
+        self.is_end = <span class="kw">False</span>
+
+<span class="kw">class</span> <span class="fn">Trie</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.root = TrieNode()
+    <span class="kw">def</span> <span class="fn">insert</span>(self, word):
+        node = self.root
+        <span class="kw">for</span> ch <span class="kw">in</span> word:
+            node = node.children.setdefault(ch, TrieNode())
+        node.is_end = <span class="kw">True</span>
+    <span class="kw">def</span> <span class="fn">search</span>(self, word):
+        node = self.root
+        <span class="kw">for</span> ch <span class="kw">in</span> word:
+            <span class="kw">if</span> ch <span class="kw">not in</span> node.children: <span class="kw">return False</span>
+            node = node.children[ch]
+        <span class="kw">return</span> node.is_end`,
+    problems: [
+      { name: "Implement Trie", diff: "medium" },
+      { name: "Word Search II", diff: "hard" },
+      { name: "Design Add and Search Words", diff: "medium" },
+      { name: "Maximum XOR of Two Numbers", diff: "medium" }
+    ],
+    solution: {
+      title: "Design Add and Search Words", diff: "medium",
+      problem: "Design a data structure with addWord(word) and search(word) where search supports '.' as a wildcard that matches any single letter.",
+      approach: "Standard Trie insert. For search, use DFS: if char is '.', recurse into all children; otherwise follow the exact child. Return True only at is_end node after consuming all chars.",
+      complexity: "Time: O(m) insert · O(26^m) worst search · Space: O(n×m)",
+      code: `<span class="kw">class</span> <span class="fn">WordDictionary</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.root = {}
+    <span class="kw">def</span> <span class="fn">addWord</span>(self, word):
+        node = self.root
+        <span class="kw">for</span> c <span class="kw">in</span> word:
+            node = node.setdefault(c, {})
+        node[<span class="st">'#'</span>] = <span class="kw">True</span>
+    <span class="kw">def</span> <span class="fn">search</span>(self, word):
+        <span class="kw">def</span> <span class="fn">dfs</span>(node, i):
+            <span class="kw">if</span> i == len(word): <span class="kw">return</span> <span class="st">'#'</span> <span class="kw">in</span> node
+            c = word[i]
+            <span class="kw">if</span> c == <span class="st">'.'</span>:
+                <span class="kw">return</span> any(dfs(node[k], i+<span class="nm">1</span>) <span class="kw">for</span> k <span class="kw">in</span> node <span class="kw">if</span> k != <span class="st">'#'</span>)
+            <span class="kw">return</span> c <span class="kw">in</span> node <span class="kw">and</span> dfs(node[c], i+<span class="nm">1</span>)
+        <span class="kw">return</span> dfs(self.root, <span class="nm">0</span>)`
+    }
+  },
+  {
+    id: 18, title: "Union-Find (Disjoint Set)",
+    desc: "Track connected components. Union merges two sets; Find returns root with path compression.",
+    when: "<strong>Use when:</strong> dynamic connectivity queries, number of connected components, detecting cycle in undirected graph, Kruskal's MST.",
+    tags: ["Graph", "Union-Find", "O(α(n))"],
+    template: `<span class="kw">class</span> <span class="fn">UnionFind</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, n):
+        self.parent = list(range(n))
+        self.rank = [<span class="nm">0</span>] * n
+    <span class="kw">def</span> <span class="fn">find</span>(self, x):
+        <span class="kw">if</span> self.parent[x] != x:
+            self.parent[x] = self.find(self.parent[x])
+        <span class="kw">return</span> self.parent[x]
+    <span class="kw">def</span> <span class="fn">union</span>(self, x, y):
+        px, py = self.find(x), self.find(y)
+        <span class="kw">if</span> px == py: <span class="kw">return False</span>  <span class="cm"># already connected</span>
+        <span class="kw">if</span> self.rank[px] < self.rank[py]: px, py = py, px
+        self.parent[py] = px
+        <span class="kw">if</span> self.rank[px] == self.rank[py]: self.rank[px] += <span class="nm">1</span>
+        <span class="kw">return True</span>`,
+    problems: [
+      { name: "Number of Connected Components", diff: "medium" },
+      { name: "Redundant Connection", diff: "medium" },
+      { name: "Accounts Merge", diff: "medium" },
+      { name: "Satisfiability of Equality Equations", diff: "medium" }
+    ],
+    solution: {
+      title: "Redundant Connection", diff: "medium",
+      problem: "In a tree of n nodes, one extra edge was added creating a cycle. Given edges list, return the redundant edge. If multiple answers exist, return the last one in the input.",
+      approach: "Process edges one by one with Union-Find. For each edge (u,v): if u and v are already in the same component (find(u)==find(v)), this edge creates a cycle — return it. Otherwise union them.",
+      complexity: "Time: O(n·α(n)) ≈ O(n) · Space: O(n)",
+      code: `<span class="kw">def</span> <span class="fn">findRedundantConnection</span>(edges):
+    parent = list(range(len(edges) + <span class="nm">1</span>))
+    <span class="kw">def</span> <span class="fn">find</span>(x):
+        <span class="kw">while</span> parent[x] != x:
+            parent[x] = parent[parent[x]]  <span class="cm"># path compression</span>
+            x = parent[x]
+        <span class="kw">return</span> x
+    <span class="kw">def</span> <span class="fn">union</span>(x, y):
+        px, py = find(x), find(y)
+        <span class="kw">if</span> px == py: <span class="kw">return False</span>
+        parent[px] = py
+        <span class="kw">return True</span>
+    <span class="kw">for</span> u, v <span class="kw">in</span> edges:
+        <span class="kw">if not</span> union(u, v): <span class="kw">return</span> [u, v]`
+    }
+  },
+  {
+    id: 19, title: "Monotonic Stack",
+    desc: "Stack that maintains elements in strictly increasing or decreasing order. Pop when invariant is violated.",
+    when: "<strong>Use when:</strong> 'next greater/smaller element', largest rectangle, stock span problem, or any 'previous/next boundary' type problem.",
+    tags: ["Stack", "Array", "O(n)"],
+    template: `<span class="kw">def</span> <span class="fn">next_greater</span>(arr):
+    result = [-<span class="nm">1</span>] * len(arr)
+    stack = []  <span class="cm"># stores indices</span>
+    <span class="kw">for</span> i, num <span class="kw">in</span> enumerate(arr):
+        <span class="cm"># Pop while stack top < current (monotonic decreasing)</span>
+        <span class="kw">while</span> stack <span class="kw">and</span> arr[stack[-<span class="nm">1</span>]] < num:
+            idx = stack.pop()
+            result[idx] = num  <span class="cm"># num is next greater for idx</span>
+        stack.append(i)
+    <span class="kw">return</span> result`,
+    problems: [
+      { name: "Daily Temperatures", diff: "medium" },
+      { name: "Next Greater Element I", diff: "easy" },
+      { name: "Largest Rectangle in Histogram", diff: "hard" },
+      { name: "Trapping Rain Water", diff: "hard" }
+    ],
+    solution: {
+      title: "Daily Temperatures", diff: "medium",
+      problem: "Given array temperatures, return array answer where answer[i] is the number of days until a warmer temperature. If no future warmer day exists, answer[i]=0.",
+      approach: "Monotonic decreasing stack storing indices. For each day i, pop all indices j where temperatures[j] < temperatures[i] — the wait for those days is i-j. Push i onto the stack.",
+      complexity: "Time: O(n) · Space: O(n)",
+      code: `<span class="kw">def</span> <span class="fn">dailyTemperatures</span>(temps):
+    result = [<span class="nm">0</span>] * len(temps)
+    stack = []  <span class="cm"># indices, decreasing temps</span>
+    <span class="kw">for</span> i, t <span class="kw">in</span> enumerate(temps):
+        <span class="kw">while</span> stack <span class="kw">and</span> temps[stack[-<span class="nm">1</span>]] < t:
+            j = stack.pop()
+            result[j] = i - j  <span class="cm"># days waited</span>
+        stack.append(i)
+    <span class="kw">return</span> result`
+    }
+  },
+  {
+    id: 20, title: "Prefix Sum",
+    desc: "Precompute cumulative sums so any subarray sum is answered in O(1) via subtraction.",
+    when: "<strong>Use when:</strong> multiple range sum queries on a static array, subarray sum equals k, or 2D range sum queries. Classic signal: 'find number of subarrays with sum = k'.",
+    tags: ["Array", "Hash Map", "O(1) query"],
+    template: `<span class="cm"># Build prefix sum</span>
+prefix = [<span class="nm">0</span>] * (len(nums) + <span class="nm">1</span>)
+<span class="kw">for</span> i, n <span class="kw">in</span> enumerate(nums):
+    prefix[i+<span class="nm">1</span>] = prefix[i] + n
+
+<span class="cm"># Range sum [l, r] inclusive → O(1)</span>
+range_sum = prefix[r+<span class="nm">1</span>] - prefix[l]
+
+<span class="cm"># Subarray sum = k (count)</span>
+count, seen = <span class="nm">0</span>, {<span class="nm">0</span>: <span class="nm">1</span>}
+curr = <span class="nm">0</span>
+<span class="kw">for</span> n <span class="kw">in</span> nums:
+    curr += n
+    count += seen.get(curr - k, <span class="nm">0</span>)
+    seen[curr] = seen.get(curr, <span class="nm">0</span>) + <span class="nm">1</span>`,
+    problems: [
+      { name: "Range Sum Query - Immutable", diff: "easy" },
+      { name: "Subarray Sum Equals K", diff: "medium" },
+      { name: "Product of Array Except Self", diff: "medium" },
+      { name: "Continuous Subarray Sum", diff: "medium" },
+      { name: "Range Sum Query 2D", diff: "medium" }
+    ],
+    solution: {
+      title: "Subarray Sum Equals K", diff: "medium",
+      problem: "Given integer array nums and integer k, return the total number of subarrays whose sum equals k. Example: nums=[1,1,1], k=2 → 2.",
+      approach: "Running prefix sum + hash map. At each index, check how many previous prefix sums equal (current_sum - k). Those positions form subarrays ending here with sum=k.",
+      complexity: "Time: O(n) · Space: O(n)",
+      code: `<span class="kw">def</span> <span class="fn">subarraySum</span>(nums, k):
+    count = <span class="nm">0</span>
+    curr_sum = <span class="nm">0</span>
+    seen = {<span class="nm">0</span>: <span class="nm">1</span>}  <span class="cm"># prefix_sum → frequency</span>
+    <span class="kw">for</span> n <span class="kw">in</span> nums:
+        curr_sum += n
+        <span class="cm"># subarrays ending here with sum=k</span>
+        count += seen.get(curr_sum - k, <span class="nm">0</span>)
+        seen[curr_sum] = seen.get(curr_sum, <span class="nm">0</span>) + <span class="nm">1</span>
+    <span class="kw">return</span> count`
+    }
+  },
+  {
+    id: 21, title: "Greedy",
+    desc: "Make the locally optimal choice at each step, trusting it leads to a global optimum.",
+    when: "<strong>Use when:</strong> interval scheduling, jump game, minimum platforms, activity selection. Key signal: you can prove that always picking the 'best' local option never needs reversing. Often combined with sorting.",
+    tags: ["Greedy", "Sorting", "Intervals"],
+    template: `<span class="cm"># Jump Game II — min jumps to reach end</span>
+<span class="kw">def</span> <span class="fn">jump</span>(nums):
+    jumps = curr_end = curr_far = <span class="nm">0</span>
+    <span class="kw">for</span> i <span class="kw">in</span> range(len(nums) - <span class="nm">1</span>):
+        curr_far = max(curr_far, i + nums[i])
+        <span class="kw">if</span> i == curr_end:     <span class="cm"># boundary reached</span>
+            jumps += <span class="nm">1</span>
+            curr_end = curr_far  <span class="cm"># extend window</span>
+    <span class="kw">return</span> jumps
+
+<span class="cm"># Interval scheduling — max non-overlapping</span>
+intervals.sort(key=<span class="kw">lambda</span> x: x[<span class="nm">1</span>])  <span class="cm"># sort by end</span>
+end, count = float(<span class="st">'-inf'</span>), <span class="nm">0</span>
+<span class="kw">for</span> s, e <span class="kw">in</span> intervals:
+    <span class="kw">if</span> s >= end: count += <span class="nm">1</span>; end = e`,
+    problems: [
+      { name: "Jump Game", diff: "medium" },
+      { name: "Jump Game II", diff: "medium" },
+      { name: "Non-overlapping Intervals", diff: "medium" },
+      { name: "Gas Station", diff: "medium" },
+      { name: "Partition Labels", diff: "medium" }
+    ],
+    solution: {
+      title: "Jump Game", diff: "medium",
+      problem: "Given integer array nums where nums[i] is the max jump length from index i, return true if you can reach the last index starting from index 0.",
+      approach: "Track max_reach: the farthest index reachable so far. At each index i, if i > max_reach, we're stuck — return False. Otherwise update max_reach = max(max_reach, i + nums[i]).",
+      complexity: "Time: O(n) · Space: O(1)",
+      code: `<span class="kw">def</span> <span class="fn">canJump</span>(nums):
+    max_reach = <span class="nm">0</span>
+    <span class="kw">for</span> i, jump <span class="kw">in</span> enumerate(nums):
+        <span class="kw">if</span> i > max_reach:
+            <span class="kw">return False</span>  <span class="cm"># can't reach index i</span>
+        max_reach = max(max_reach, i + jump)
+    <span class="kw">return True</span>`
+    }
+  },
+  {
+    id: 22, title: "Bit Manipulation",
+    desc: "Use bitwise ops (AND, OR, XOR, shifts) to solve problems in O(1) space with clever math.",
+    when: "<strong>Use when:</strong> find single number, count set bits, check power of 2, generate subsets via bitmask, or swap without temp variable. XOR is the go-to trick.",
+    tags: ["Bit Ops", "O(1) space", "Math"],
+    template: `<span class="cm"># XOR — cancel duplicates, find unique</span>
+result = <span class="nm">0</span>
+<span class="kw">for</span> n <span class="kw">in</span> nums: result ^= n  <span class="cm"># a^a=0, a^0=a</span>
+
+<span class="cm"># Check power of 2</span>
+is_pow2 = n > <span class="nm">0</span> <span class="kw">and</span> (n & (n - <span class="nm">1</span>)) == <span class="nm">0</span>
+
+<span class="cm"># Count set bits (Brian Kernighan)</span>
+count = <span class="nm">0</span>
+<span class="kw">while</span> n:
+    n &= n - <span class="nm">1</span>  <span class="cm"># clear lowest set bit</span>
+    count += <span class="nm">1</span>
+
+<span class="cm"># Enumerate all subsets via bitmask</span>
+<span class="kw">for</span> mask <span class="kw">in</span> range(<span class="nm">1</span> << len(nums)):
+    subset = [nums[i] <span class="kw">for</span> i <span class="kw">if</span> mask & (<span class="nm">1</span> << i)]`,
+    problems: [
+      { name: "Single Number", diff: "easy" },
+      { name: "Number of 1 Bits", diff: "easy" },
+      { name: "Counting Bits", diff: "easy" },
+      { name: "Reverse Bits", diff: "easy" },
+      { name: "Sum of Two Integers", diff: "medium" }
+    ],
+    solution: {
+      title: "Single Number", diff: "easy",
+      problem: "Given non-empty array where every element appears twice except one, find that single one. Must run in O(n) time and O(1) space.",
+      approach: "XOR all elements. Since a^a=0 and a^0=a, all pairs cancel to 0 and the unique element remains. No extra memory needed.",
+      complexity: "Time: O(n) · Space: O(1)",
+      code: `<span class="kw">def</span> <span class="fn">singleNumber</span>(nums):
+    result = <span class="nm">0</span>
+    <span class="kw">for</span> n <span class="kw">in</span> nums:
+        result ^= n  <span class="cm"># pairs cancel: a^a=0</span>
+    <span class="kw">return</span> result
+
+<span class="cm"># Example: [4,1,2,1,2]</span>
+<span class="cm"># 4^1^2^1^2 = 4^(1^1)^(2^2) = 4^0^0 = 4 ✓</span>`
+    }
+  },
+  {
+    id: 23, title: "Matrix Traversal",
+    desc: "Navigate 2D grids: spiral, diagonal, rotation, or BFS/DFS on grid cells.",
+    when: "<strong>Use when:</strong> spiral order, rotate matrix 90°, search in sorted matrix, flood fill, or island-counting on a grid. Treat each cell as a graph node with up to 4 neighbors.",
+    tags: ["Matrix", "Grid", "BFS/DFS"],
+    template: `<span class="cm"># 4-directional BFS on grid</span>
+dirs = [(<span class="nm">0</span>,<span class="nm">1</span>),(<span class="nm">0</span>,-<span class="nm">1</span>),(<span class="nm">1</span>,<span class="nm">0</span>),(-<span class="nm">1</span>,<span class="nm">0</span>)]
+<span class="kw">def</span> <span class="fn">bfs</span>(grid, r, c):
+    queue = deque([(r, c)])
+    visited = {(r, c)}
+    <span class="kw">while</span> queue:
+        x, y = queue.popleft()
+        <span class="kw">for</span> dx, dy <span class="kw">in</span> dirs:
+            nx, ny = x+dx, y+dy
+            <span class="kw">if</span> (<span class="nm">0</span> <= nx < len(grid) <span class="kw">and</span>
+                <span class="nm">0</span> <= ny < len(grid[<span class="nm">0</span>]) <span class="kw">and</span>
+                (nx,ny) <span class="kw">not in</span> visited):
+                visited.add((nx,ny))
+                queue.append((nx,ny))
+
+<span class="cm"># Rotate matrix 90° clockwise in-place</span>
+matrix[:] = zip(*matrix[::-<span class="nm">1</span>])`,
+    problems: [
+      { name: "Spiral Matrix", diff: "medium" },
+      { name: "Rotate Image", diff: "medium" },
+      { name: "Search a 2D Matrix", diff: "medium" },
+      { name: "Flood Fill", diff: "easy" },
+      { name: "Walls and Gates", diff: "medium" }
+    ],
+    solution: {
+      title: "Spiral Matrix", diff: "medium",
+      problem: "Given an m×n matrix, return all elements in spiral order (right → down → left → up, repeat shrinking).",
+      approach: "Maintain four boundaries: top, bottom, left, right. Traverse each edge inward, shrinking the boundary after each pass. Stop when top > bottom or left > right.",
+      complexity: "Time: O(m×n) · Space: O(1) extra",
+      code: `<span class="kw">def</span> <span class="fn">spiralOrder</span>(matrix):
+    result = []
+    top, bottom = <span class="nm">0</span>, len(matrix) - <span class="nm">1</span>
+    left, right = <span class="nm">0</span>, len(matrix[<span class="nm">0</span>]) - <span class="nm">1</span>
+    <span class="kw">while</span> top <= bottom <span class="kw">and</span> left <= right:
+        <span class="kw">for</span> c <span class="kw">in</span> range(left, right + <span class="nm">1</span>):   result.append(matrix[top][c])
+        top += <span class="nm">1</span>
+        <span class="kw">for</span> r <span class="kw">in</span> range(top, bottom + <span class="nm">1</span>):   result.append(matrix[r][right])
+        right -= <span class="nm">1</span>
+        <span class="kw">if</span> top <= bottom:
+            <span class="kw">for</span> c <span class="kw">in</span> range(right, left - <span class="nm">1</span>, -<span class="nm">1</span>): result.append(matrix[bottom][c])
+            bottom -= <span class="nm">1</span>
+        <span class="kw">if</span> left <= right:
+            <span class="kw">for</span> r <span class="kw">in</span> range(bottom, top - <span class="nm">1</span>, -<span class="nm">1</span>): result.append(matrix[r][left])
+            left += <span class="nm">1</span>
+    <span class="kw">return</span> result`
+    }
+  },
+  {
+    id: 24, title: "Divide & Conquer",
+    desc: "Split problem into independent halves, solve each recursively, combine results.",
+    when: "<strong>Use when:</strong> merge sort style problems, majority element, closest pair of points, or when you can halve the problem and combine in O(n). Distinct from DP — subproblems don't overlap.",
+    tags: ["Recursion", "O(n log n)", "Split"],
+    template: `<span class="cm"># Merge Sort template</span>
+<span class="kw">def</span> <span class="fn">merge_sort</span>(arr):
+    <span class="kw">if</span> len(arr) <= <span class="nm">1</span>: <span class="kw">return</span> arr
+    mid = len(arr) // <span class="nm">2</span>
+    left = merge_sort(arr[:mid])
+    right = merge_sort(arr[mid:])
+    <span class="kw">return</span> merge(left, right)
+
+<span class="cm"># Majority Element (Boyer-Moore / D&C)</span>
+<span class="kw">def</span> <span class="fn">majority</span>(nums, lo, hi):
+    <span class="kw">if</span> lo == hi: <span class="kw">return</span> nums[lo]
+    mid = (lo + hi) // <span class="nm">2</span>
+    left = majority(nums, lo, mid)
+    right = majority(nums, mid+<span class="nm">1</span>, hi)
+    <span class="kw">if</span> left == right: <span class="kw">return</span> left
+    <span class="cm"># count and return the one with more votes</span>`,
+    problems: [
+      { name: "Sort an Array (Merge Sort)", diff: "medium" },
+      { name: "Majority Element", diff: "easy" },
+      { name: "Maximum Subarray (D&C)", diff: "medium" },
+      { name: "Count of Smaller Numbers After Self", diff: "hard" }
+    ],
+    solution: {
+      title: "Majority Element", diff: "easy",
+      problem: "Given array nums of size n, return the majority element — the one that appears more than n/2 times. You may assume it always exists.",
+      approach: "Boyer-Moore Voting: maintain a candidate and count. When count hits 0, switch candidate to current element. The majority element always survives because it outnumbers all others combined.",
+      complexity: "Time: O(n) · Space: O(1)",
+      code: `<span class="kw">def</span> <span class="fn">majorityElement</span>(nums):
+    candidate, count = <span class="kw">None</span>, <span class="nm">0</span>
+    <span class="kw">for</span> n <span class="kw">in</span> nums:
+        <span class="kw">if</span> count == <span class="nm">0</span>:
+            candidate = n  <span class="cm"># new candidate</span>
+        count += <span class="nm">1</span> <span class="kw">if</span> n == candidate <span class="kw">else</span> -<span class="nm">1</span>
+    <span class="kw">return</span> candidate
+<span class="cm"># Intuition: majority cancels out all opposition</span>`
+    }
+  },
+  {
+    id: 25, title: "Monotonic Queue",
+    desc: "Deque maintaining elements in order, removing from both ends to track window min/max in O(1).",
+    when: "<strong>Use when:</strong> sliding window maximum/minimum, jump game with deque optimization, or any problem needing the max/min of a moving window efficiently. Distinct from monotonic stack — uses a deque.",
+    tags: ["Deque", "Sliding Window", "O(n)"],
+    template: `<span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">def</span> <span class="fn">sliding_window_max</span>(nums, k):
+    dq = deque()  <span class="cm"># stores indices, decreasing values</span>
+    result = []
+    <span class="kw">for</span> i, n <span class="kw">in</span> enumerate(nums):
+        <span class="cm"># Remove elements outside window</span>
+        <span class="kw">while</span> dq <span class="kw">and</span> dq[<span class="nm">0</span>] < i - k + <span class="nm">1</span>:
+            dq.popleft()
+        <span class="cm"># Remove smaller elements from back</span>
+        <span class="kw">while</span> dq <span class="kw">and</span> nums[dq[-<span class="nm">1</span>]] < n:
+            dq.pop()
+        dq.append(i)
+        <span class="kw">if</span> i >= k - <span class="nm">1</span>:
+            result.append(nums[dq[<span class="nm">0</span>]])  <span class="cm"># front = max</span>
+    <span class="kw">return</span> result`,
+    problems: [
+      { name: "Sliding Window Maximum", diff: "hard" },
+      { name: "Jump Game VI", diff: "medium" },
+      { name: "Longest Continuous Subarray With Abs Diff ≤ Limit", diff: "medium" }
+    ],
+    solution: {
+      title: "Sliding Window Maximum", diff: "hard",
+      problem: "Given array nums and integer k, return the maximum value of each sliding window of size k as it moves left to right. Example: nums=[1,3,-1,-3,5,3,6,7], k=3 → [3,3,5,5,6,7].",
+      approach: "Monotonic decreasing deque of indices. For each new element: evict out-of-window indices from front, pop smaller elements from back, push current index. Front of deque is always the max.",
+      complexity: "Time: O(n) · Space: O(k)",
+      code: `<span class="kw">from</span> collections <span class="kw">import</span> deque
+<span class="kw">def</span> <span class="fn">maxSlidingWindow</span>(nums, k):
+    dq = deque()  <span class="cm"># indices, front = max</span>
+    result = []
+    <span class="kw">for</span> i <span class="kw">in</span> range(len(nums)):
+        <span class="kw">while</span> dq <span class="kw">and</span> dq[<span class="nm">0</span>] < i - k + <span class="nm">1</span>:
+            dq.popleft()  <span class="cm"># out of window</span>
+        <span class="kw">while</span> dq <span class="kw">and</span> nums[dq[-<span class="nm">1</span>]] < nums[i]:
+            dq.pop()      <span class="cm"># smaller, useless</span>
+        dq.append(i)
+        <span class="kw">if</span> i >= k - <span class="nm">1</span>:
+            result.append(nums[dq[<span class="nm">0</span>]])
+    <span class="kw">return</span> result`
+    }
+  },
+  {
+    id: 26, title: "Math & Number Theory",
+    desc: "GCD, prime sieve, modular arithmetic, and combinatorics tricks for number-based problems.",
+    when: "<strong>Use when:</strong> GCD/LCM, check prime, count permutations/combinations, modular exponentiation, or any problem with 'how many ways' on numbers. Also: digit DP, trailing zeros.",
+    tags: ["Math", "GCD", "Modular Arithmetic"],
+    template: `<span class="kw">import</span> math
+
+<span class="cm"># GCD / LCM</span>
+gcd = math.gcd(a, b)
+lcm = a * b // gcd
+
+<span class="cm"># Sieve of Eratosthenes — all primes up to n</span>
+sieve = [<span class="kw">True</span>] * (n + <span class="nm">1</span>)
+sieve[<span class="nm">0</span>] = sieve[<span class="nm">1</span>] = <span class="kw">False</span>
+<span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">2</span>, int(n**<span class="nm">0.5</span>) + <span class="nm">1</span>):
+    <span class="kw">if</span> sieve[i]:
+        <span class="kw">for</span> j <span class="kw">in</span> range(i*i, n+<span class="nm">1</span>, i):
+            sieve[j] = <span class="kw">False</span>
+
+<span class="cm"># Modular arithmetic (large numbers)</span>
+MOD = <span class="nm">10</span>**<span class="nm">9</span> + <span class="nm">7</span>
+result = pow(base, exp, MOD)  <span class="cm"># fast mod exp</span>`,
+    problems: [
+      { name: "Count Primes", diff: "medium" },
+      { name: "Happy Number", diff: "easy" },
+      { name: "Ugly Number II", diff: "medium" },
+      { name: "Factorial Trailing Zeroes", diff: "medium" },
+      { name: "Super Pow", diff: "medium" }
+    ],
+    solution: {
+      title: "Count Primes", diff: "medium",
+      problem: "Given integer n, return the number of prime numbers strictly less than n. Example: n=10 → 4 (primes: 2,3,5,7).",
+      approach: "Sieve of Eratosthenes: mark all numbers as prime, then for each prime p starting at 2, mark all multiples of p as composite. Count remaining True values. Only iterate up to √n.",
+      complexity: "Time: O(n log log n) · Space: O(n)",
+      code: `<span class="kw">def</span> <span class="fn">countPrimes</span>(n):
+    <span class="kw">if</span> n < <span class="nm">2</span>: <span class="kw">return</span> <span class="nm">0</span>
+    is_prime = [<span class="kw">True</span>] * n
+    is_prime[<span class="nm">0</span>] = is_prime[<span class="nm">1</span>] = <span class="kw">False</span>
+    <span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">2</span>, int(n**<span class="nm">0.5</span>) + <span class="nm">1</span>):
+        <span class="kw">if</span> is_prime[i]:
+            <span class="cm"># mark i*i, i*i+i, i*i+2i ... as composite</span>
+            <span class="kw">for</span> j <span class="kw">in</span> range(i*i, n, i):
+                is_prime[j] = <span class="kw">False</span>
+    <span class="kw">return</span> sum(is_prime)`
+    }
+  }
+];
+
+let statuses = JSON.parse(localStorage.getItem('lc_statuses') || '{}');
+let quizIndex = 0, quizGood = 0, quizBad = 0, quizOrder = [];
+
+function saveStatuses() { localStorage.setItem('lc_statuses', JSON.stringify(statuses)); }
+
+function updateProgress() {
+  const mastered = Object.values(statuses).filter(s => s === 'mastered').length;
+  const pct = (mastered / 26) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressText').textContent = `${mastered} / 26 mastered`;
+}
+
+function renderGrid(filter = 'all') {
+  const grid = document.getElementById('patternGrid');
+  const filtered = filter === 'review'
+    ? PATTERNS.filter(p => statuses[p.id] === 'reviewing' || !statuses[p.id])
+    : PATTERNS;
+  grid.innerHTML = filtered.map(p => {
+    const st = statuses[p.id] || 'new';
+    const statusLabel = { new: 'NEW', mastered: 'MASTERED', reviewing: 'REVIEWING' }[st];
+    const statusClass = `status-${st}`;
+    const tier = p.id <= 19
+      ? `<span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);opacity:0.7">CORE</span>`
+      : `<span style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent3);opacity:0.9">+EXT</span>`;
+    return `
+    <div class="pattern-card ${st}" onclick="showDetail(${p.id})">
+      <div class="card-top">
+        <div class="card-num">// ${String(p.id).padStart(2,'0')} ${tier}</div>
+        <span class="card-status ${statusClass}">${statusLabel}</span>
+      </div>
+      <div class="card-title">${p.title}</div>
+      <div class="card-desc">${p.desc.substring(0, 80)}...</div>
+      <div class="card-tags">${p.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+
+function showDetail(id) {
+  const p = PATTERNS.find(x => x.id === id);
+  const st = statuses[p.id] || 'new';
+  document.getElementById('grid-view').style.display = 'none';
+  document.getElementById('detail-view').style.display = 'block';
+  document.getElementById('quiz-view').style.display = 'none';
+  document.getElementById('detailContent').innerHTML = `
+    <div class="detail-header">
+      <div class="detail-num">PATTERN // ${String(p.id).padStart(2,'0')} of 26</div>
+      <div class="detail-title">${p.title}</div>
+      <div class="detail-desc">${p.desc}</div>
+      <div class="detail-when">${p.when}</div>
+      <div class="card-tags" style="margin-top:14px">${p.tags.map(t => `<span class="tag">${t}</span>`).join('')}</div>
+      <div class="status-actions">
+        <button class="btn btn-mastered" onclick="setStatus(${p.id}, 'mastered')">✓ Mark Mastered</button>
+        <button class="btn btn-review" onclick="setStatus(${p.id}, 'reviewing')">↺ Need Review</button>
+        <button class="btn btn-reset" onclick="setStatus(${p.id}, 'new')">Reset</button>
+      </div>
+    </div>
+    <div class="section-label">// Pattern Template</div>
+    <div class="template-box">${p.template}</div>
+    <div class="section-label">// Worked Example — ${p.solution.title} <span style="font-size:10px;color:var(--muted)">(${p.solution.diff.toUpperCase()})</span></div>
+    <div style="background:rgba(6,182,212,0.06);border:1px solid rgba(6,182,212,0.2);border-radius:6px;padding:14px 16px;font-size:13px;line-height:1.7;margin-bottom:10px;">
+      <div style="color:var(--accent2);font-family:'JetBrains Mono',monospace;font-size:11px;margin-bottom:6px;letter-spacing:1px;">PROBLEM</div>
+      <div style="color:var(--text)">${p.solution.problem}</div>
+    </div>
+    <div style="background:rgba(16,185,129,0.05);border:1px solid rgba(16,185,129,0.15);border-radius:6px;padding:14px 16px;margin-bottom:10px;">
+      <div style="color:var(--green);font-family:'JetBrains Mono',monospace;font-size:11px;margin-bottom:6px;letter-spacing:1px;">APPROACH</div>
+      <div style="font-size:13px;line-height:1.7;color:var(--text)">${p.solution.approach}</div>
+    </div>
+    <div style="margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;">
+      <div class="section-label" style="margin:0">// Solution Code</div>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)">${p.solution.complexity}</span>
+    </div>
+    <div class="template-box">${p.solution.code}</div>
+    <div class="section-label">// More Problems</div>
+    <div class="problems-list">
+      ${p.problems.map(pr => `
+        <div class="problem-item">
+          <span class="problem-name">${pr.name}</span>
+          <span class="problem-diff diff-${pr.diff}">${pr.diff.toUpperCase()}</span>
+        </div>`).join('')}
+    </div>
+  `;
+}
+
+function setStatus(id, status) {
+  statuses[id] = status;
+  saveStatuses();
+  updateProgress();
+  showDetail(id);
+}
+
+function showGrid() {
+  document.getElementById('grid-view').style.display = 'block';
+  document.getElementById('detail-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'none';
+  renderGrid(currentFilter);
+  updateProgress();
+}
+
+let currentFilter = 'all';
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  if (tab === 'quiz') {
+    startQuiz();
+    return;
+  }
+  currentFilter = tab;
+  document.getElementById('grid-view').style.display = 'block';
+  document.getElementById('detail-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'none';
+  renderGrid(tab);
+}
+
+function startQuiz() {
+  document.getElementById('grid-view').style.display = 'none';
+  document.getElementById('detail-view').style.display = 'none';
+  document.getElementById('quiz-view').style.display = 'block';
+  quizOrder = [...PATTERNS].sort(() => Math.random() - 0.5);
+  quizIndex = 0; quizGood = 0; quizBad = 0;
+  renderQuizCard();
+}
+
+function renderQuizCard() {
+  if (quizIndex >= quizOrder.length) {
+    document.getElementById('quizCard').innerHTML = `
+      <div class="quiz-q">Quiz Complete</div>
+      <div class="quiz-title" style="font-size:20px">Score: ${quizGood}/${quizOrder.length}</div>
+      <div class="quiz-hint">${quizGood >= 22 ? '🔥 Excellent!' : quizGood >= 16 ? '💪 Keep drilling!' : '📚 More practice needed'}</div>
+    `;
+    document.getElementById('revealBtn').style.display = 'none';
+    document.getElementById('knewBtn').style.display = 'none';
+    document.getElementById('didntBtn').style.display = 'none';
+    document.getElementById('nextBtn').textContent = 'RESTART';
+    document.getElementById('nextBtn').style.display = 'inline-block';
+    document.getElementById('nextBtn').onclick = startQuiz;
+    return;
+  }
+  const p = quizOrder[quizIndex];
+  document.getElementById('quizCard').setAttribute('data-num', String(p.id).padStart(2,'0'));
+  document.getElementById('quizTitle').textContent = p.title;
+  document.getElementById('quizHint').textContent = 'When do you use this pattern?';
+  document.getElementById('quizReveal').style.display = 'none';
+  document.getElementById('quizReveal').innerHTML = `<strong style="color:var(--accent2)">When to use:</strong><br>${p.when.replace(/<[^>]+>/g,'')}<br><br><strong style="color:var(--accent2)">Key tags:</strong> ${p.tags.join(', ')}`;
+  document.getElementById('quizCounter').textContent = `Card ${quizIndex + 1} / ${quizOrder.length}`;
+  document.getElementById('quizGood').textContent = `✓ ${quizGood}`;
+  document.getElementById('quizBad').textContent = `✗ ${quizBad}`;
+  document.getElementById('revealBtn').style.display = 'inline-block';
+  document.getElementById('knewBtn').style.display = 'none';
+  document.getElementById('didntBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'none';
+}
+
+function revealAnswer() {
+  document.getElementById('quizReveal').style.display = 'block';
+  document.getElementById('revealBtn').style.display = 'none';
+  document.getElementById('knewBtn').style.display = 'inline-block';
+  document.getElementById('didntBtn').style.display = 'inline-block';
+}
+
+function markQuiz(knew) {
+  if (knew) quizGood++; else quizBad++;
+  document.getElementById('knewBtn').style.display = 'none';
+  document.getElementById('didntBtn').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'inline-block';
+  document.getElementById('nextBtn').textContent = 'NEXT →';
+  document.getElementById('nextBtn').onclick = nextQuiz;
+}
+
+function nextQuiz() {
+  quizIndex++;
+  renderQuizCard();
+}
+
+// Init
+renderGrid();
+updateProgress();
+</script>
+</body>
+</html>
